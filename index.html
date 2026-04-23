@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>FINAL // LOCKER 114</title>
+<style>
+  :root{
+    --bg0:#04090d;
+    --bg1:#07131b;
+    --panel:rgba(6, 16, 22, 0.80);
+    --line:rgba(120, 255, 210, 0.32);
+    --text:rgba(225, 255, 245, 0.92);
+    --muted:rgba(225, 255, 245, 0.66);
+    --accent:rgba(255, 210, 130, 0.92);
+    --ok:rgba(150, 255, 190, 0.95);
+    --bad:rgba(255, 120, 140, 0.95);
+  }
+
+  *{box-sizing:border-box}
+  html, body{
+    margin:0;
+    min-height:100%;
+    font-family:"Courier New", Courier, monospace;
+    color:var(--text);
+    background:
+      radial-gradient(900px 600px at 25% 30%, rgba(120,255,210,0.07), transparent 60%),
+      radial-gradient(800px 700px at 75% 80%, rgba(255,210,130,0.06), transparent 55%),
+      linear-gradient(180deg, var(--bg1), var(--bg0));
+  }
+
+  #scan{
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgba(255,255,255,0.00),
+      rgba(255,255,255,0.00) 2px,
+      rgba(255,255,255,0.03) 3px
+    );
+    opacity:0.35;
+    mix-blend-mode:overlay;
+    z-index:1;
+  }
+  @media (prefers-reduced-motion: no-preference){
+    #scan{animation:flicker 3.2s infinite}
+    @keyframes flicker{
+      0%,100%{opacity:0.18}
+      45%{opacity:0.40}
+      52%{opacity:0.12}
+      70%{opacity:0.33}
+    }
+  }
+
+  .wrap{
+    min-height:100vh;
+    display:grid;
+    place-items:center;
+    padding:18px;
+    position:relative;
+    z-index:2;
+  }
+
+  .console{
+    width:min(980px, 100%);
+    border:1px solid var(--line);
+    background: var(--panel);
+    padding:16px;
+    box-shadow: 0 0 0 1px rgba(0,0,0,0.45) inset;
+  }
+
+  .top{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    gap:12px;
+    border-bottom:1px dashed rgba(120,255,210,0.22);
+    padding-bottom:10px;
+    margin-bottom:12px;
+  }
+  .title{
+    margin:0;
+    font-size:13px;
+    text-transform:uppercase;
+    letter-spacing:0.6px;
+  }
+  .meta{
+    font-size:12px;
+    color:var(--muted);
+    text-transform:uppercase;
+    letter-spacing:0.4px;
+    white-space:nowrap;
+  }
+
+  .grid{
+    display:grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    gap:14px;
+    align-items:start;
+  }
+  @media (max-width: 880px){
+    .grid{grid-template-columns:1fr}
+  }
+
+  .panel{
+    border:1px solid rgba(120,255,210,0.25);
+    background: rgba(0,0,0,0.32);
+    padding:14px;
+  }
+
+  .small{
+    font-size:12px;
+    color:var(--muted);
+    line-height:1.5;
+    white-space:pre-line;
+    margin:0;
+  }
+
+  .cipherBlock{
+    margin-top:12px;
+    border:1px dashed rgba(120,255,210,0.22);
+    background: rgba(0,0,0,0.35);
+    padding:12px;
+  }
+  .cipherLabel{
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.5px;
+    color:var(--muted);
+    margin-bottom:8px;
+  }
+  .cipherText{
+    font-size:16px;
+    letter-spacing:3px;
+    color:var(--accent);
+    word-break:break-all;
+    line-height:1.6;
+  }
+  .shiftRow{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-top:10px;
+    flex-wrap:wrap;
+  }
+  .shiftRow label{
+    font-size:12px;
+    color:var(--muted);
+    text-transform:uppercase;
+    letter-spacing:0.4px;
+    white-space:nowrap;
+  }
+  input[type="range"]{
+    flex:1;
+    min-width:80px;
+    accent-color: rgba(120,255,210,0.55);
+  }
+  .shiftVal{
+    font-size:14px;
+    color:var(--text);
+    min-width:28px;
+    text-align:right;
+  }
+  .decoded{
+    margin-top:8px;
+    font-size:13px;
+    letter-spacing:1.5px;
+    color:var(--ok);
+    min-height:22px;
+    word-break:break-all;
+    line-height:1.7;
+  }
+  .decodeHint{
+    margin-top:6px;
+    font-size:11px;
+    color:var(--muted);
+    min-height:16px;
+  }
+
+  .articleBox{
+    margin-top:14px;
+    border:1px solid rgba(120,255,210,0.22);
+    background: rgba(0,0,0,0.38);
+    padding:12px;
+  }
+  .articleHeadline{
+    font-size:13px;
+    text-transform:uppercase;
+    letter-spacing:0.5px;
+    margin-bottom:6px;
+    color:var(--accent);
+  }
+  .articleMeta{
+    font-size:11px;
+    color:var(--muted);
+    margin-bottom:10px;
+  }
+  .articleBody{
+    font-size:12px;
+    color:var(--muted);
+    line-height:1.6;
+  }
+  .articleBody p{ margin:0 0 8px; }
+  .articleBody p:last-child{ margin:0; }
+
+  .lockWrap{
+    display:grid;
+    gap:12px;
+    margin-top:0;
+  }
+
+  .lockBody{
+    border:1px solid rgba(120,255,210,0.28);
+    background: rgba(0,0,0,0.42);
+    padding:16px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:12px;
+    position:relative;
+  }
+
+  .shackle{
+    width:60px;
+    height:34px;
+    border:3px solid rgba(120,255,210,0.45);
+    border-bottom:none;
+    border-radius:30px 30px 0 0;
+    transition: transform 0.5s ease, opacity 0.5s ease;
+  }
+  .shackle.open{
+    transform: translateY(-20px);
+    opacity:0.5;
+  }
+
+  .dialRow{
+    display:flex;
+    gap:8px;
+    align-items:center;
+  }
+
+  .dialUnit{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:4px;
+  }
+
+  .dialBtn{
+    font: inherit;
+    padding:4px 12px;
+    border:1px solid rgba(120,255,210,0.30);
+    background: rgba(0,0,0,0.25);
+    color: var(--text);
+    cursor:pointer;
+    font-size:14px;
+    line-height:1;
+    letter-spacing:0;
+    text-transform:none;
+    user-select:none;
+  }
+  .dialBtn:active{transform:translateY(1px)}
+
+  .dialWindow{
+    width:48px;
+    height:48px;
+    border:1px solid rgba(120,255,210,0.40);
+    background: rgba(0,0,0,0.55);
+    display:grid;
+    place-items:center;
+    font-size:24px;
+    color:var(--text);
+    position:relative;
+    overflow:hidden;
+  }
+  .dialWindow::after{
+    content:"";
+    position:absolute;
+    inset:0;
+    background: repeating-linear-gradient(
+      to bottom,
+      transparent,
+      transparent 3px,
+      rgba(255,255,255,0.04) 4px
+    );
+    pointer-events:none;
+  }
+
+  .dialSep{
+    font-size:22px;
+    color:var(--muted);
+    padding-bottom:20px;
+    user-select:none;
+  }
+
+  .unlockBtn{
+    font: inherit;
+    padding:10px 20px;
+    border:1px solid rgba(120,255,210,0.30);
+    background: rgba(0,0,0,0.25);
+    color: var(--text);
+    cursor:pointer;
+    text-transform:uppercase;
+    letter-spacing:0.4px;
+    font-size:12px;
+    width:100%;
+  }
+  .unlockBtn:active{transform:translateY(1px)}
+  .unlockBtn:disabled{opacity:0.5;cursor:not-allowed}
+
+  .lockStatus{
+    font-size:12px;
+    text-transform:uppercase;
+    letter-spacing:0.4px;
+    color:var(--muted);
+    min-height:18px;
+    text-align:center;
+  }
+
+  button{
+    font: inherit;
+    padding:10px 12px;
+    border:1px solid rgba(120,255,210,0.30);
+    background: rgba(0,0,0,0.25);
+    color: var(--text);
+    cursor:pointer;
+    text-transform:uppercase;
+    letter-spacing:0.4px;
+    font-size:12px;
+  }
+  button:active{transform:translateY(1px)}
+
+  .modalBack{
+    position:fixed;
+    inset:0;
+    background: rgba(0,0,0,0.82);
+    display:none;
+    place-items:center;
+    padding:18px;
+    z-index:20;
+    overflow-y:auto;
+  }
+  .modal{
+    width:min(820px, 100%);
+    border:1px solid rgba(120,255,210,0.35);
+    background: rgba(0,0,0,0.92);
+    padding:14px;
+    margin:auto;
+  }
+  .mHead{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    border-bottom:1px dashed rgba(120,255,210,0.22);
+    padding-bottom:10px;
+    margin-bottom:10px;
+    gap:10px;
+  }
+  .mTitle{
+    margin:0;
+    font-size:13px;
+    text-transform:uppercase;
+    letter-spacing:0.6px;
+  }
+  .mHint{
+    font-size:12px;
+    color:var(--muted);
+    white-space:nowrap;
+  }
+  .mBody{
+    white-space:pre-wrap;
+    line-height:1.65;
+    font-size:13px;
+    color:var(--text);
+  }
+
+  .photoFrame{
+    margin-top:14px;
+    border:1px solid rgba(120,255,210,0.28);
+    background: rgba(0,0,0,0.45);
+    padding:10px;
+  }
+  .photoFrameLabel{
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.5px;
+    color:var(--muted);
+    margin-bottom:8px;
+  }
+  .photoPlaceholder{
+    width:100%;
+    aspect-ratio:16/9;
+    background:
+      repeating-linear-gradient(
+        45deg,
+        rgba(120,255,210,0.03),
+        rgba(120,255,210,0.03) 1px,
+        transparent 1px,
+        transparent 14px
+      ),
+      rgba(0,0,0,0.50);
+    border:1px dashed rgba(120,255,210,0.20);
+    display:grid;
+    place-items:center;
+    color:var(--muted);
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.5px;
+    position:relative;
+    overflow:hidden;
+    text-align:center;
+    padding:10px;
+  }
+  .photoPlaceholder img{
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    object-fit:cover;
+  }
+  .photoCaption{
+    margin-top:8px;
+    font-size:11px;
+    color:var(--muted);
+    text-transform:uppercase;
+    letter-spacing:0.4px;
+  }
+
+  .slipNote{
+    margin-top:10px;
+    border:1px dashed rgba(255,210,130,0.35);
+    padding:10px;
+    background: rgba(255,210,130,0.05);
+    font-size:12px;
+    color:var(--accent);
+    line-height:1.6;
+    white-space:pre-wrap;
+  }
+
+  .cursor{
+    display:inline-block;
+    width:8px;
+    animation: blink 1s steps(1) infinite;
+  }
+  @keyframes blink{50%{opacity:0}}
+</style>
+</head>
+<body>
+<div id="scan"></div>
+
+<div class="wrap">
+  <main class="console">
+    <div class="top">
+      <h1 class="title">PUZZLE 4 // LOCKER 114</h1>
+      <div class="meta" id="clock">--:--:--</div>
+    </div>
+
+    <div class="grid">
+
+      <!-- LEFT: article + cipher -->
+      <section>
+
+        <div class="articleBox">
+          <div class="articleHeadline">Carleton University Professor Gone Missing</div>
+          <div class="articleMeta">The Charlatan — Campus News — 3 Days Ago</div>
+          <div class="articleBody">
+            <p>History professor Thomas Ellsworth has not been seen on campus since Tuesday morning,
+            when colleagues report he left a faculty meeting abruptly and did not return to his office.
+            Campus security confirmed his keycard was last used at the Dunton Tower faculty entrance at 9:14 AM.</p>
+            <p>Ellsworth was known for his research into the pre-development history of the land beneath
+            Carleton's main campus, and had grown increasingly agitated in recent weeks.
+            A colleague described him as "convinced he'd found something certain people did not want found."</p>
+            <p>His office in Dunton Tower has been sealed pending review. Students report he kept a
+            personal locker in the Mackenzie Building
+            and stored research materials there outside of his office.</p>
+            <p style="color:var(--accent);font-size:11px;border-top:1px dashed rgba(120,255,210,0.18);padding-top:8px;margin-top:8px;">
+              NOTE POSTED ON HIS OFFICE DOOR:<br>
+              "If I'm gone, start at the locker. The combination is written in plain sight — if you know how to read it. Caesar knew. — T.E."
+            </p>
+          </div>
+        </div>
+
+        <div class="cipherBlock">
+          <div class="cipherLabel">Caesar shifted ciphertext</div>
+          <div class="cipherText">WKUHH / HLJKW / VLA</div>
+          <div class="cipherText" style="font-size:13px;margin-top:8px;color:rgba(255,210,130,0.65);">
+            "Fdhvdu zdv d Urpdq Hpshuru. Klv flskhu vkliwv hdfk ohwwhu e| d IL[HG QXPEHU."
+          </div>
+        </div>
+
+      </section>
+
+      <!-- RIGHT: padlock -->
+      <aside>
+        <div class="panel lockWrap">
+
+          <p class="small">Locker 114. Mackenzie Building, lower corridor.
+A three-digit combination padlock.
+
+Decode the cipher. The words spell the numbers.</p>
+
+          <div class="lockBody">
+            <div class="shackle" id="shackle"></div>
+
+            <div class="dialRow">
+              <div class="dialUnit">
+                <button class="dialBtn" data-dial="0" data-dir="1">▲</button>
+                <div class="dialWindow" id="d0">0</div>
+                <button class="dialBtn" data-dial="0" data-dir="-1">▼</button>
+              </div>
+              <div class="dialSep">–</div>
+              <div class="dialUnit">
+                <button class="dialBtn" data-dial="1" data-dir="1">▲</button>
+                <div class="dialWindow" id="d1">0</div>
+                <button class="dialBtn" data-dial="1" data-dir="-1">▼</button>
+              </div>
+              <div class="dialSep">–</div>
+              <div class="dialUnit">
+                <button class="dialBtn" data-dial="2" data-dir="1">▲</button>
+                <div class="dialWindow" id="d2">0</div>
+                <button class="dialBtn" data-dial="2" data-dir="-1">▼</button>
+              </div>
+            </div>
+
+            <button class="unlockBtn" id="unlockBtn">OPEN LOCKER</button>
+            <div class="lockStatus" id="lockStatus"></div>
+          </div>
+
+
+          </div>
+
+        </div>
+      </aside>
+    </div>
+  </main>
+</div>
+
+<!-- Locker modal -->
+<div class="modalBack" id="modalBack" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="mHead">
+      <p class="mTitle">LOCKER 114 // CONTENTS</p>
+      <div class="mHint">Press <b>ESC</b> to close</div>
+    </div>
+    <div class="mBody" id="modalBody"></div>
+
+    <div class="photoFrame" id="photoFrame" style="display:none;">
+      <div class="photoFrameLabel">Blueprint photograph — circled location</div>
+      <img src="IMG_1195.jpg" alt="Dunton" class="photoPlaceholder">
+        <span style="opacity:0.55;font-size:10px;"></span>
+      </div>
+      <div class="photoCaption">Location identified — see physical slip of paper at this site</div>
+    </div>
+
+    <div class="slipNote" id="slipNote" style="display:none;"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+
+  // ---- Clock ----
+  function tickClock(){ $("clock").textContent = new Date().toLocaleTimeString(); }
+  tickClock(); setInterval(tickClock, 1000);
+
+  // ---- Locker combo ----
+  const COMBO = [3, 8, 6]; // THREE, EIGHT, SIX
+
+  // ---- Padlock dials ----
+  const dials = [0, 0, 0];
+  const dialEls = [$("d0"), $("d1"), $("d2")];
+
+  document.querySelectorAll(".dialBtn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      if (lockerOpen) return;
+      const idx = Number(btn.dataset.dial);
+      const dir = Number(btn.dataset.dir);
+      dials[idx] = (dials[idx] + dir + 10) % 10;
+      dialEls[idx].textContent = String(dials[idx]);
+    });
+  });
+
+  // ---- Unlock ----
+  let lockerOpen = false;
+
+  $("unlockBtn").addEventListener("click", () => {
+    if (lockerOpen) return;
+    const statusEl = $("lockStatus");
+
+    if (dials[0] === COMBO[0] && dials[1] === COMBO[1] && dials[2] === COMBO[2]){
+      lockerOpen = true;
+      $("shackle").classList.add("open");
+      statusEl.style.color = "var(--ok)";
+      statusEl.textContent = "STATUS: ACCEPTED — LOCKER OPEN.";
+      $("unlockBtn").disabled = true;
+      setTimeout(openLockerModal, 800);
+    } else {
+      statusEl.style.color = "var(--bad)";
+      statusEl.textContent = "STATUS: REJECTED.";
+    }
+  });
+
+  // ---- Locker contents text ----
+  const LOCKER_TEXT =
+`To whoever made it this far—
+
+You cleared the noise.
+You held the signal.
+You stayed curious when it got uncomfortable.
+
+Congratulations.
+
+That rotary line wasn’t nostalgia.
+It was a test: can you translate the old world into the new one?
+
+You can.
+
+The puzzles are complete.
+The trail is yours now.
+
+If you ever feel watched:
+don’t run.
+don’t panic.
+just change the channel.
+
+— Professor Thomas Ellsworth.`;
+
+  function openLockerModal(){
+    $("modalBody").textContent = "";
+    $("photoFrame").style.display = "block";
+    $("slipNote").style.display = "block";
+    $("slipNote").textContent =
+      "▸ NEXT STEP: Dunton Tower, 23rd floor\n";
+
+    $("modalBack").style.display = "grid";
+    $("modalBack").setAttribute("aria-hidden","false");
+
+    typeText($("modalBody"), LOCKER_TEXT);
+  }
+
+  // ---- Typewriter ----
+  function typeText(el, text){
+    el.textContent = "";
+    let i = 0;
+    function step(){
+      if (i < text.length){
+        el.textContent += text.charAt(i);
+        const ch = text.charAt(i); i++;
+        setTimeout(step, ch === "\n" ? 50 : ch === "." ? 55 : 13);
+      }
+    }
+    step();
+  }
+
+  // ---- ESC closes modal ----
+  window.addEventListener("keydown", e => {
+    if (e.key === "Escape" && $("modalBack").style.display === "grid"){
+      $("modalBack").style.display = "none";
+      $("modalBack").setAttribute("aria-hidden","true");
+    }
+  });
+})();
+</script>
+</body>
+</html>
